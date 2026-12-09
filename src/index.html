@@ -1,0 +1,74 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="description" content="Play unlimited word puzzles, make Wordle pixel art, and find possible answers." />
+    <title>Wordleverse</title>
+    <link rel="stylesheet" href="./shared/styles.css" />
+    <link rel="stylesheet" href="./home/home.css" />
+  </head>
+  <body>
+    <main class="tool-home">
+      <div class="home-heading">
+        <span class="home-mark-target" aria-hidden="true">
+          <span class="home-mark"><i></i><i></i><i></i><i></i></span>
+        </span>
+        <h1>Wordleverse</h1>
+      </div>
+      <nav class="tool-menu" aria-label="Wordleverse tools">
+        <a class="tool-link tool-link-art" href="./wordoodle/">
+          <span class="tool-preview" aria-hidden="true">
+            <span class="preview-mosaic">
+              <i></i><i data-tone="green"></i><i></i><i data-tone="green"></i><i></i>
+              <i data-tone="green"></i><i data-tone="yellow"></i><i data-tone="green"></i><i data-tone="yellow"></i><i data-tone="green"></i>
+              <i data-tone="yellow"></i><i data-tone="yellow"></i><i data-tone="green"></i><i data-tone="yellow"></i><i data-tone="yellow"></i>
+              <i></i><i data-tone="yellow"></i><i data-tone="yellow"></i><i data-tone="green"></i><i></i>
+              <i></i><i></i><i data-tone="green"></i><i></i><i></i>
+            </span>
+          </span>
+          <span class="tool-copy">
+            <span>
+              <strong>Wordoodle</strong>
+              <span class="tool-description">Turn Wordle guesses into pixel art.</span>
+            </span>
+            <span class="tool-arrow" aria-hidden="true"><span class="arrow-icon"></span></span>
+          </span>
+        </a>
+        <a class="tool-link tool-link-play" href="./play/">
+          <span class="tool-preview" aria-hidden="true">
+            <span class="preview-guesses preview-play">
+              <span data-tone="green">P</span><span data-tone="green">L</span><span data-tone="green">A</span><span data-tone="green">N</span><span>T</span>
+              <span data-tone="green">P</span><span data-tone="green">L</span><span data-tone="green">A</span><span data-tone="green">N</span><span data-tone="green">E</span>
+              <span></span><span></span><span></span><span></span><span></span>
+            </span>
+          </span>
+          <span class="tool-copy">
+            <span>
+              <strong>Play Wordle</strong>
+              <span class="tool-description">Play a fresh puzzle whenever you want.</span>
+            </span>
+            <span class="tool-arrow" aria-hidden="true"><span class="arrow-icon"></span></span>
+          </span>
+        </a>
+        <a class="tool-link tool-link-solver" href="./solver/">
+          <span class="tool-preview" aria-hidden="true">
+            <span class="preview-guesses">
+              <span data-tone="green">A</span><span data-tone="yellow">L</span><span>L</span><span>E</span><span data-tone="green">E</span>
+              <span data-tone="yellow">P</span><span>U</span><span data-tone="green">P</span><span>P</span><span>Y</span>
+              <span data-tone="green">A</span><span data-tone="green">P</span><span data-tone="green">P</span><span data-tone="green">L</span><span data-tone="green">E</span>
+            </span>
+          </span>
+          <span class="tool-copy">
+            <span>
+              <strong>Wordle Solver</strong>
+              <span class="tool-description">Find answers from the guesses you’ve played.</span>
+            </span>
+            <span class="tool-arrow" aria-hidden="true"><span class="arrow-icon"></span></span>
+          </span>
+        </a>
+      </nav>
+    </main>
+    <script type="module" src="./home/logo.ts"></script>
+  </body>
+</html>

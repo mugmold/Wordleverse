@@ -1,0 +1,264 @@
+.tool-title + .workspace {
+  margin-block-start: 18px;
+}
+
+.workspace {
+  display: grid;
+  gap: 16px;
+}
+
+.controls {
+  display: grid;
+  gap: 20px;
+}
+
+.answer-field {
+  display: grid;
+  gap: 8px;
+}
+
+.answer-field label, .paint-field legend, .canvas h2 {
+  font-size: 0.875rem;
+  font-weight: 680;
+}
+
+.wordoodle-example {
+  margin-block-start: 12px;
+}
+
+.paint-field {
+  min-inline-size: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.paint-field legend {
+  margin-block-end: 9px;
+  padding: 0;
+}
+
+.paint-hint {
+  margin-block-start: 9px;
+  color: var(--muted);
+  font-size: 0.875rem;
+  line-height: 1.5;
+}
+
+.answer-field input {
+  inline-size: 100%;
+  min-inline-size: 0;
+  min-block-size: 44px;
+  padding: 7px 11px;
+  padding-inline-start: 36px;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  color: var(--paper);
+  background: var(--surface);
+  font-size: 1rem;
+  font-weight: 650;
+  letter-spacing: 0.15em;
+  text-transform: uppercase;
+}
+
+.answer-field input::placeholder {
+  color: var(--muted);
+  font-size: 0.875rem;
+  font-weight: 400;
+  letter-spacing: normal;
+  text-transform: none;
+}
+
+.answer-field input[aria-invalid="true"] {
+  border-color: var(--error);
+}
+
+.answer-search {
+  position: relative;
+}
+
+.search-icon {
+  position: absolute;
+  inset-block-start: 50%;
+  inset-inline-start: 12px;
+  inline-size: 13px;
+  block-size: 13px;
+  border: 1.5px solid var(--muted);
+  border-radius: 50%;
+  transform: translateY(-60%);
+  pointer-events: none;
+}
+
+.search-icon::after {
+  position: absolute;
+  inset-block-end: -2px;
+  inset-inline-end: -4px;
+  inline-size: 6px;
+  block-size: 1.5px;
+  border-radius: 1px;
+  background: var(--muted);
+  content: "";
+  transform: rotate(45deg);
+}
+
+.word-suggestions {
+  position: absolute;
+  z-index: 1;
+  inset-block-start: calc(100% + 5px);
+  inset-inline: 0;
+  margin: 0;
+  padding: 4px;
+  border: 1px solid var(--border);
+  border-radius: 7px;
+  background: var(--raised);
+  box-shadow: 0 8px 22px #0007;
+  list-style: none;
+}
+
+.word-suggestions [role="option"] {
+  padding: 9px 12px;
+  border-radius: 4px;
+  cursor: pointer;
+  font-size: 0.875rem;
+  font-weight: 650;
+  letter-spacing: 0.08em;
+}
+
+.word-suggestions [aria-selected="true"] {
+  background: #3a4a41;
+}
+
+.search-message {
+  padding: 10px 12px;
+  color: var(--muted);
+  font-size: 0.875rem;
+}
+
+.canvas {
+  min-inline-size: 0;
+  padding: 16px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--surface);
+}
+
+.canvas h2 {
+  margin-block-end: 12px;
+  font-size: 1rem;
+}
+
+.palette {
+  display: flex;
+  gap: 10px;
+}
+
+.paint {
+  inline-size: 44px;
+  flex: none;
+}
+
+.paint[aria-pressed="true"] {
+  box-shadow: 0 0 0 2px var(--page), 0 0 0 3px var(--paper);
+}
+
+.paint:focus-visible {
+  outline-offset: 4px;
+}
+
+.tile-row[data-unmatched="true"] {
+  outline: 1px dashed var(--error);
+  outline-offset: 2px;
+}
+
+.guess-letter {
+  animation: pop-guess 250ms ease-out both;
+}
+
+@keyframes pop-guess {
+  from {
+    opacity: 0;
+    transform: scale(0.6);
+  }
+
+  65% {
+    opacity: 1;
+    transform: scale(1.14);
+  }
+
+  to {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+.actions {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 12px;
+}
+
+.solve-status {
+  margin-block-start: -8px;
+}
+
+.solve-status:empty {
+  margin: 0;
+}
+
+@media (hover: hover) {
+  .word-suggestions [role="option"]:hover {
+    background: #3a4a41;
+  }
+
+  .paint:not([aria-pressed="true"]):hover {
+    box-shadow: inset 0 0 0 1px var(--tile-text);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .guess-letter {
+    animation: none;
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .paint {
+    transition: scale 150ms ease-out, background-color 150ms ease-out;
+  }
+
+  .paint:active {
+    scale: 0.96;
+  }
+}
+
+@media (min-width: 720px) {
+  .workspace {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1.9fr);
+    column-gap: 36px;
+    align-items: start;
+  }
+
+  .controls {
+    padding-block-start: 20px;
+    gap: 24px;
+  }
+
+  .canvas {
+    padding: 20px;
+  }
+
+  .actions, .solve-status {
+    grid-column: 2;
+  }
+}
+
+@media (forced-colors: active) {
+  .word-suggestions [aria-selected="true"] {
+    outline: 1px solid Highlight;
+  }
+
+  .paint[aria-pressed="true"] {
+    border-color: Highlight;
+    outline: 1px solid Highlight;
+  }
+}

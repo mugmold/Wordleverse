@@ -1,0 +1,164 @@
+.solver-page {
+  width: min(414px, 100% - 32px);
+}
+
+.solver-page .tool-title, .solver-instructions {
+  text-align: center;
+}
+
+.solver-instructions {
+  max-inline-size: 38ch;
+  margin: 6px auto 0;
+  text-wrap: pretty;
+}
+
+.solver-instructions, .solver-result-status {
+  color: var(--muted);
+  font-size: 0.875rem;
+  line-height: 1.5;
+}
+
+
+.solver-form {
+  display: grid;
+  min-inline-size: 0;
+  gap: 9px;
+  margin-block-start: 18px;
+}
+
+.solver-results {
+  min-inline-size: 0;
+  margin-block-start: 18px;
+  padding: 14px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--surface);
+}
+
+.solver-attempt {
+  min-inline-size: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.solver-row-heading, .solver-row-tools {
+  display: flex;
+  align-items: center;
+}
+
+.solver-row-heading {
+  min-block-size: 30px;
+  justify-content: space-between;
+  margin-block-end: 4px;
+}
+
+.solver-row-label {
+  color: var(--muted);
+  font-size: 0.875rem;
+  font-weight: 650;
+}
+
+.solver-row-tools .solver-row-action {
+  min-block-size: 30px;
+  padding: 2px 6px;
+  color: var(--muted);
+  font-size: 0.8125rem;
+}
+
+.solver-actions {
+  display: grid;
+  justify-items: start;
+  gap: 14px;
+}
+
+.solver-actions .primary-button {
+  inline-size: 100%;
+}
+
+.solver-actions .add-row-button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  inline-size: 100%;
+  border: 1px dashed var(--border);
+}
+
+.add-row-icon {
+  position: relative;
+  inline-size: 20px;
+  block-size: 20px;
+  flex: none;
+  border-radius: 4px;
+  color: var(--action);
+  background: var(--raised);
+}
+
+.add-row-icon::before, .add-row-icon::after {
+  position: absolute;
+  inset: 0;
+  inline-size: 10px;
+  block-size: 2px;
+  margin: auto;
+  border-radius: 2px;
+  background: currentColor;
+  content: "";
+}
+
+.add-row-icon::after {
+  rotate: 90deg;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .add-row-icon {
+    transition: rotate 180ms ease-out;
+  }
+
+  .add-row-button:not(:disabled):is(:hover, :focus-visible) .add-row-icon {
+    rotate: 90deg;
+  }
+}
+
+.solver-actions button:disabled {
+  cursor: default;
+  opacity: 0.6;
+}
+
+.solver-results h2 {
+  font-size: 1.125rem;
+}
+
+.solver-result-status {
+  margin-block-start: 5px;
+  font-variant-numeric: tabular-nums;
+}
+
+.solver-word-list {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(75px, 100%), 1fr));
+  gap: 6px;
+  margin: 12px 0;
+  padding: 0;
+  list-style: none;
+}
+
+.solver-word-list li {
+  padding: 5px 7px;
+  border: 1px solid var(--line);
+  border-radius: 4px;
+  background: var(--raised);
+  text-align: center;
+  font-size: 0.875rem;
+  font-weight: 650;
+  letter-spacing: 0.04em;
+}
+
+.solver-feedback .solver-letter {
+  min-inline-size: 0;
+  text-align: center;
+}
+
+.solver-letter[aria-invalid="true"] {
+  border-color: var(--error);
+}

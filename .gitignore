@@ -1,0 +1,28 @@
+# dependencies and build output
+node_modules/
+dist/
+coverage/
+*.tsbuildinfo
+*.o
+*.obj
+*.exe
+a.out
+
+# local environment
+.vercel/
+.env
+.env.*
+!.env.example
+*.local
+*.log
+
+# editor and system files
+.idea/
+.vscode/
+*.swp
+.DS_Store
+Thumbs.db
+
+# local agent instructions
+/.agents/
+/AGENTS.md
