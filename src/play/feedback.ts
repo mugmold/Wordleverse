@@ -9,9 +9,11 @@ export const feedbackLabels = {
 }
 
 export function describeFeedback({ word, feedback }: PlayedGuess) {
-  return Array.from(word.toUpperCase(), (letter, column) =>
-    `${letter} ${feedbackLabels[feedback[column]]}`,
-  ).join(', ')
+  return Array.from(word.toUpperCase(), (letter, column) => {
+    const tile = feedback[column]
+    const label = tile === TILE.gray ? 'unmatched' : feedbackLabels[tile]
+    return `${letter} ${label}`
+  }).join(', ')
 }
 
 export function keyboardColors(guesses: readonly PlayedGuess[]) {

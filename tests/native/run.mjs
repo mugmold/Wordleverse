@@ -11,7 +11,7 @@ const cwd = fileURLToPath(new URL('../../', import.meta.url))
 try {
   execFileSync(process.env.CXX || 'c++', [
     '-std=c++20', '-Wall', '-Wextra', '-Wpedantic', '-Werror',
-    '-I', 'cpp', 'cpp/wordle.cpp', 'tests/native/wordle.test.cpp',
+    '-I', 'cpp', 'cpp/wordle.cpp', 'cpp/game.cpp', 'tests/native/wordle.test.cpp',
     '-o', executable,
   ], { cwd, stdio: 'inherit' })
   execFileSync(executable, { stdio: 'inherit' })

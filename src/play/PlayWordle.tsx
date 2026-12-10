@@ -1,9 +1,10 @@
 import { useEffect, useEffectEvent, useRef, useState } from 'react'
 import { LoadingIndicator } from '../shared/LoadingIndicator'
 import { SiteHeader } from '../shared/SiteHeader'
-import { loadWords } from '../shared/dictionary'
+import { ignoreRepeatedEnter } from '../shared/keyboard'
 import { WORD_LENGTH } from '../shared/wordle'
-import { scorePlayedGuess } from '../shared/wordleWasm'
+import { loadPlayEngine } from '../shared/wordleWasm'
+import type { PlayEngine } from '../shared/wordleWasm'
 import { PlayBoard } from './PlayBoard'
 import { PlayKeyboard } from './PlayKeyboard'
 import { PlayResults } from './PlayResults'
@@ -13,36 +14,35 @@ import {
   readLatestPlayState,
   readPlayState,
   recordPlayedGuess,
-  roundOutcome,
   savePlayState,
   startRound,
 } from './playState'
+import type { PlayState } from './playState'
 
 export function PlayWordle() {
-  const [game, setGame] = useState(readPlayState)
-  const [words, setWords] = useState<ReadonlySet<string>>()
+  const [game, setGame] = useState<PlayState>()
+  const [engine, setEngine] = useState<PlayEngine>()
   const [loadError, setLoadError] = useState(false)
   const [loadAttempt, setLoadAttempt] = useState(0)
   const [draft, setDraft] = useState('')
   const [message, setMessage] = useState<{ text: string; error: boolean }>()
   const [statsView, setStatsView] = useState<'summary' | 'round-end'>()
-  const [checking, setChecking] = useState(false)
-  const gameNeedsSave = useRef(false)
-  const submitting = useRef(false)
+  const [gameNeedsSave, setGameNeedsSave] = useState(false)
   const board = useRef<HTMLOListElement>(null)
+  const newGameButton = useRef<HTMLButtonElement>(null)
   const round = game?.round
-  const finished = round !== undefined && roundOutcome(round) !== 'playing'
+  const finished = round !== undefined && round.outcome !== 'playing'
+  const saveWarning = gameNeedsSave ? 'Progress couldn’t be saved. Reloading may lose it.' : undefined
 
   useEffect(() => {
     let cancelled = false
-    void loadWords().then((list) => {
+    void loadPlayEngine().then((ready) => {
       if (cancelled) return
-      const dictionary = new Set(list)
-      const saved = readPlayState()
-      const next = saved && dictionary.has(saved.round.answer) ? saved : startRound(dictionary, saved)
-      if (next !== saved) gameNeedsSave.current = !savePlayState(next)
+      const saved = readPlayState(ready)
+      const next = saved && ready.hasWord(saved.round.answer) ? saved : startRound(ready, saved)
+      setGameNeedsSave(next !== saved && !savePlayState(next))
       setGame(next)
-      setWords(dictionary)
+      setEngine(ready)
     }).catch(() => {
       if (!cancelled) setLoadError(true)
     })
@@ -50,11 +50,12 @@ export function PlayWordle() {
   }, [loadAttempt])
 
   useEffect(() => {
-    function syncGame(event: StorageEvent) {
+    if (!engine) return
+    const syncGame = (event: StorageEvent) => {
       if (event.key !== PLAY_STORAGE_KEY) return
-      const saved = readPlayState()
+      const saved = readPlayState(engine)
       if (!saved) return
-      gameNeedsSave.current = false
+      setGameNeedsSave(false)
       setGame(saved)
       setDraft('')
       setMessage(undefined)
@@ -62,61 +63,62 @@ export function PlayWordle() {
     }
     window.addEventListener('storage', syncGame)
     return () => window.removeEventListener('storage', syncGame)
-  }, [])
+  }, [engine])
 
   function newGame() {
-    if (!words || !game || submitting.current) return
-    const latest = readLatestPlayState(game, gameNeedsSave.current)
-    const next = latest.round.id === game.round.id ? startRound(words, latest) : latest
-    if (next !== latest) gameNeedsSave.current = !savePlayState(next)
+    if (!engine || !game) return
+    const latest = readLatestPlayState(engine, game, gameNeedsSave)
+    const next = latest.round.id === game.round.id ? startRound(engine, latest) : latest
+    if (next !== latest) setGameNeedsSave(!savePlayState(next))
     setGame(next)
     setDraft('')
     setMessage(undefined)
     setStatsView(undefined)
   }
 
-  async function submitGuess() {
-    if (!game || !words || finished || submitting.current) return
+  function closeStats() {
+    setStatsView(undefined)
+    if (statsView === 'round-end') newGameButton.current?.focus()
+  }
+
+  function submitGuess() {
+    if (!game || !engine || finished) return
     if (draft.length !== WORD_LENGTH) {
       setMessage({ text: 'Enter five letters.', error: true })
       return
     }
     const word = draft.toLowerCase()
-    if (!words.has(word)) {
-      setMessage({ text: 'That word isn’t in the dictionary.', error: true })
-      return
-    }
-
-    submitting.current = true
-    setMessage(undefined)
-    setChecking(true)
     try {
-      const feedback = await scorePlayedGuess(game.round.answer, word)
-      const latest = readLatestPlayState(game, gameNeedsSave.current)
+      const latest = readLatestPlayState(engine, game, gameNeedsSave)
       if (latest.round.id !== game.round.id || latest.round.guesses.length !== game.round.guesses.length) {
         setGame(latest)
         setDraft('')
         return
       }
-      const guess = { word, feedback }
-      const next = recordPlayedGuess(latest, guess)
-      gameNeedsSave.current = !savePlayState(next)
+      const { answer, guesses } = latest.round
+      const turn = engine.playGuess(answer, guesses.at(-1)?.word, guesses.length, word)
+      if ('error' in turn) {
+        const text = turn.error === 'unknown-word' ? 'That word isn’t in the dictionary.' : 'This round has ended.'
+        setMessage({ text, error: true })
+        return
+      }
+
+      const guess = { word, feedback: turn.feedback }
+      const next = recordPlayedGuess(latest, guess, turn.outcome)
+      setGameNeedsSave(!savePlayState(next))
       setGame(next)
       setDraft('')
       setMessage({ text: describeFeedback(guess), error: false })
-      if (roundOutcome(next.round) !== 'playing') setStatsView('round-end')
+      if (turn.outcome !== 'playing') setStatsView('round-end')
     } catch {
       setMessage({ text: 'Couldn’t check the guess. Try again.', error: true })
-    } finally {
-      submitting.current = false
-      setChecking(false)
     }
   }
 
   function pressKey(key: string) {
-    if (!words || finished || statsView || submitting.current) return
+    if (!engine || finished || statsView) return
     if (key === 'Enter') {
-      void submitGuess()
+      submitGuess()
     } else {
       setMessage(undefined)
       setDraft((current) => key === 'Backspace'
@@ -126,7 +128,7 @@ export function PlayWordle() {
   }
 
   const handlePhysicalKey = useEffectEvent((event: KeyboardEvent) => {
-    if (!words || statsView || finished || event.defaultPrevented || event.isComposing
+    if (!engine || statsView || finished || event.defaultPrevented || event.isComposing
       || event.altKey || event.ctrlKey || event.metaKey) return
     const onControl = event.target instanceof HTMLElement && Boolean(event.target.closest('button, a'))
     const isLetter = /^[a-z]$/i.test(event.key)
@@ -154,7 +156,7 @@ export function PlayWordle() {
             <p>Classic Wordle with unlimited rounds.</p>
           </div>
           {!finished && (
-            <button className="text-button stats-button" type="button" disabled={!game || checking} onClick={() => setStatsView('summary')}>
+            <button className="text-button stats-button" type="button" disabled={!game} onClick={() => setStatsView('summary')}>
               <span className="stats-icon" aria-hidden="true"><i /><i /><i /></span>
               Stats
             </button>
@@ -163,10 +165,10 @@ export function PlayWordle() {
         <PlayBoard round={round} draft={draft} finished={finished} ref={board} />
 
         <div className="play-status" role="status">
-          {loadError && 'Couldn’t load the word list.'}
-          {!words && !loadError && <LoadingIndicator>Getting the puzzle ready…</LoadingIndicator>}
-          {checking && <LoadingIndicator>Checking guess…</LoadingIndicator>}
+          {loadError && 'Couldn’t load the game.'}
+          {!engine && !loadError && <LoadingIndicator>Getting the puzzle ready…</LoadingIndicator>}
           {message && <span className={message.error ? 'error' : 'sr-only'}>{message.text}</span>}
+          {saveWarning && !statsView && <span className="error">{saveWarning}</span>}
           {loadError && <button className="text-button" type="button" onClick={() => {
             setLoadError(false)
             setLoadAttempt(loadAttempt + 1)
@@ -176,10 +178,19 @@ export function PlayWordle() {
         {finished ? (
           <div className="play-finished">
             <button className="text-button outline-button" type="button" onClick={() => setStatsView('summary')}>View results</button>
-            <button className="primary-button" type="button" disabled={!words} onClick={newGame}>New game</button>
+            <button
+              className="primary-button"
+              type="button"
+              disabled={!engine}
+              onClick={newGame}
+              onKeyDown={ignoreRepeatedEnter}
+              ref={newGameButton}
+            >
+              New game
+            </button>
           </div>
         ) : (
-          <PlayKeyboard guesses={round?.guesses} disabled={!words || checking} onKeyPress={pressKey} />
+          <PlayKeyboard guesses={round?.guesses} disabled={!engine} onKeyPress={pressKey} />
         )}
       </main>
       {statsView && game && (
@@ -187,8 +198,9 @@ export function PlayWordle() {
           key={statsView}
           game={game}
           reveal={statsView === 'round-end'}
-          canStartNewGame={Boolean(words)}
-          onClose={() => setStatsView(undefined)}
+          canStartNewGame={Boolean(engine)}
+          saveWarning={saveWarning}
+          onClose={closeStats}
           onNewGame={newGame}
         />
       )}

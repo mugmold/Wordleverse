@@ -5,6 +5,7 @@ import { defineConfig } from 'vite'
 export default defineConfig({
   root: fileURLToPath(new URL('./src/', import.meta.url)),
   publicDir: '../public',
+  base: process.env.WORDLEVERSE_BASE_PATH || '/',
   appType: 'mpa',
   plugins: [react()],
   build: {

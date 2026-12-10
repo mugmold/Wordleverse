@@ -1,6 +1,7 @@
 #include "wordle.hpp"
 
 #include <algorithm>
+#include <limits>
 
 namespace wordle {
 namespace {
@@ -70,13 +71,16 @@ Pattern score(Answer answer, Guess guess) {
 std::vector<std::optional<Guess>> guesses_for_patterns(
     Answer answer, Dictionary dictionary, std::span<const Pattern> patterns
 ) {
+    const auto solved = std::ranges::find(patterns, solved_pattern);
+    if (solved != patterns.end()) {
+        patterns = patterns.first(static_cast<std::size_t>(solved - patterns.begin()) + 1);
+    }
+
     std::array<PatternGuesses, pattern_count> matches{};
     for (const auto& pattern : patterns) {
         ++matches[pattern_index(pattern)].requested_rows;
     }
-    Pattern all_green;
-    all_green.fill(Tile::green);
-    matches[pattern_index(all_green)].add(Guess{answer.letters});
+    matches[pattern_index(solved_pattern)].add(Guess{answer.letters});
 
     for (const auto letters : dictionary) {
         const Guess guess{letters};
@@ -91,18 +95,55 @@ std::vector<std::optional<Guess>> guesses_for_patterns(
     return results;
 }
 
-std::vector<Answer> answers_for_attempts(Dictionary dictionary, std::span<const Attempt> attempts) {
+AnswerMatches answers_for_attempts(Dictionary dictionary, std::span<const Attempt> attempts) {
     if (attempts.empty()) return {};
 
-    std::vector<Answer> matches;
+    AnswerMatches matches{};
+    std::size_t longest_prefix = 0;
     for (const auto letters : dictionary) {
         const Answer candidate{letters};
-        const bool consistent = std::ranges::all_of(attempts, [candidate](const Attempt& attempt) {
-            return score(candidate, attempt.guess) == attempt.feedback;
+        const auto mismatch = std::ranges::find_if(attempts, [candidate](const Attempt& attempt) {
+            return score(candidate, attempt.guess) != attempt.feedback;
         });
-        if (consistent) matches.push_back(candidate);
+        if (mismatch == attempts.end()) {
+            matches.answers.push_back(candidate);
+        } else {
+            longest_prefix = std::max(longest_prefix, static_cast<std::size_t>(mismatch - attempts.begin()));
+        }
     }
+    if (matches.answers.empty()) matches.first_unmatched_row = longest_prefix;
     return matches;
+}
+
+std::optional<GuessSuggestion> suggest_guess(Dictionary dictionary, std::span<const Answer> answers, NextGuessMode mode) {
+    if (answers.empty() || mode == NextGuessMode::none) return std::nullopt;
+    const std::array final_guess{answers.front().letters};
+    if (mode == NextGuessMode::final) dictionary = final_guess;
+
+    std::optional<GuessSuggestion> best;
+    auto best_cost = std::numeric_limits<std::uint64_t>::max();
+
+    for (const auto letters : dictionary) {
+        const Guess guess{letters};
+        std::array<std::uint64_t, pattern_count> buckets{};
+        std::uint64_t cost = 0;
+        for (const auto answer : answers) {
+            auto& count = buckets[pattern_index(score(answer, guess))];
+            // add the change in the squared bucket size
+            cost += 2 * count + 1;
+            ++count;
+            if (cost > best_cost) break;
+        }
+
+        if (cost > best_cost) continue;
+        const bool is_answer = buckets.back() != 0;
+        if (cost == best_cost && (!is_answer || (best && best->possible_answer))) continue;
+
+        best = GuessSuggestion{guess, static_cast<double>(cost) / static_cast<double>(answers.size()), is_answer};
+        best_cost = cost;
+        if (is_answer && cost == answers.size()) break;
+    }
+    return best;
 }
 
 } // namespace wordle

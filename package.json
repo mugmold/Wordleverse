@@ -11,9 +11,10 @@
     "dev": "vite",
     "typecheck": "tsc -b",
     "lint": "oxlint",
-    "test": "node --test",
+    "test": "node --test \"tests/*.test.mjs\"",
     "test:cpp": "node tests/native/run.mjs",
-    "build:solver": "em++ cpp/wordle.cpp cpp/wasm.cpp -std=c++20 -Wall -Wextra -Wpedantic -Os --no-entry -sSTANDALONE_WASM -sSTACK_SIZE=16384 -sINITIAL_MEMORY=131072 -sALLOW_MEMORY_GROWTH=1 -sMALLOC=emmalloc -sEXPORTED_FUNCTIONS=_solve_wordoodle,_solve_wordle,_score_wordle,_malloc,_free -o public/solver.wasm",
+    "test:browser": "playwright test",
+    "build:solver": "em++ cpp/wordle.cpp cpp/game.cpp cpp/wasm.cpp -std=c++20 -Wall -Wextra -Wpedantic -Os --no-entry -sSTANDALONE_WASM -sSTACK_SIZE=16384 -sINITIAL_MEMORY=131072 -sALLOW_MEMORY_GROWTH=1 -sMALLOC=emmalloc -sEXPORTED_FUNCTIONS=_solve_wordoodle,_solve_wordle,_suggest_wordle_guess,_wordle_has_word,_wordle_round_outcome,_play_wordle_guess,_draw_wordle_answer,_malloc,_free -o src/shared/solver.wasm",
     "build": "npm run typecheck && vite build",
     "preview": "vite preview"
   },
@@ -23,6 +24,7 @@
     "react-dom": "^19.3.1"
   },
   "devDependencies": {
+    "@playwright/test": "1.65.2",
     "@types/node": "^24.0.0",
     "@types/react": "^19.3.0",
     "@types/react-dom": "^19.3.0",

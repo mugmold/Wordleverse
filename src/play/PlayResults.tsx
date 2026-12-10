@@ -1,24 +1,26 @@
 import { useEffect, useRef, useState } from 'react'
 import { LoadingIndicator } from '../shared/LoadingIndicator'
+import { ignoreRepeatedEnter } from '../shared/keyboard'
 import { ROW_COUNT } from '../shared/wordle'
-import { roundOutcome } from './playState'
 import type { PlayState } from './playState'
 
 type PlayResultsProps = {
   game: PlayState
   reveal: boolean
   canStartNewGame: boolean
+  saveWarning?: string
   onClose: () => void
   onNewGame: () => void
 }
 
 const revealDuration = 1500
 
-export function PlayResults({ game, reveal, canStartNewGame, onClose, onNewGame }: PlayResultsProps) {
+export function PlayResults({ game, reveal, canStartNewGame, saveWarning, onClose, onNewGame }: PlayResultsProps) {
   const dialog = useRef<HTMLDialogElement>(null)
+  const newGameButton = useRef<HTMLButtonElement>(null)
   const [locked, setLocked] = useState(reveal)
   const { round, stats } = game
-  const outcome = roundOutcome(round)
+  const outcome = round.outcome
   const finished = outcome !== 'playing'
   const winRate = stats.played ? Math.round(100 * stats.wins / stats.played) : 0
   const largestBucket = Math.max(1, ...stats.distribution)
@@ -36,12 +38,17 @@ export function PlayResults({ game, reveal, canStartNewGame, onClose, onNewGame 
     return () => window.clearTimeout(timer)
   }, [reveal])
 
+  useEffect(() => {
+    if (reveal && !newGameDisabled) newGameButton.current?.focus()
+  }, [reveal, newGameDisabled])
+
   return (
     <dialog
       className="play-results"
       data-outcome={outcome}
       data-reveal={reveal}
       aria-labelledby="play-results-title"
+      aria-describedby={saveWarning ? 'play-save-warning' : undefined}
       ref={dialog}
       onClose={onClose}
       onCancel={(event) => { if (locked) event.preventDefault() }}
@@ -94,8 +101,17 @@ export function PlayResults({ game, reveal, canStartNewGame, onClose, onNewGame 
         </ol>
       </section>
 
+      {saveWarning && <p className="error" id="play-save-warning">{saveWarning}</p>}
+
       {finished && (
-        <button className="primary-button play-new-game" type="button" disabled={newGameDisabled} onClick={onNewGame}>
+        <button
+          className="primary-button play-new-game"
+          type="button"
+          disabled={newGameDisabled}
+          onClick={onNewGame}
+          onKeyDown={ignoreRepeatedEnter}
+          ref={newGameButton}
+        >
           {newGameDisabled ? <LoadingIndicator>New game</LoadingIndicator> : 'New game'}
         </button>
       )}

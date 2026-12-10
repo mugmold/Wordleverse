@@ -8,14 +8,16 @@ const app = await loadSource([
   '/wordoodle/suggestions.ts',
   '/solver/guessDraft.ts',
   '/play/feedback.ts',
+  '/wordoodle/shareText.ts',
 ])
 after(app.close)
 const [
   { WORD_PATTERN, normalizeWordInput },
   { blankCanvas, paintTile, nextTileIndex },
   { findPrefixMatches },
-  { newGuessDraft, guessTileId },
+  { newGuessDraft, guessTileId, guessWord },
   { describeFeedback, keyboardColors },
+  { formatWordoodleShare },
 ] = app.modules
 
 test('word inputs keep five ASCII letters and discard digits and punctuation', () => {
@@ -74,17 +76,43 @@ test('canvas navigation stays on the grid and supports Home and End', () => {
 test('new solver rows have empty letters, gray feedback and stable tile IDs', () => {
   const first = newGuessDraft(0)
   const next = newGuessDraft(1)
-  assert.deepEqual(next, { id: 1, letters: ['', '', '', '', ''], feedback: [0, 0, 0, 0, 0] })
+  assert.deepEqual(next, { id: 1, letters: ['', '', '', '', ''], feedback: [0, 0, 0, 0, 0], editing: false })
   assert.notEqual(first.letters, next.letters)
   assert.notEqual(first.feedback, next.feedback)
   assert.equal(guessTileId(next.id, 2), 'guess-1-tile-2')
 })
 
+test('the solver input adapter keeps empty tile positions for WebAssembly', () => {
+  const crane = { ...newGuessDraft(1), letters: [...'CRANE'] }
+  const incomplete = { ...newGuessDraft(7), letters: ['S', 'L', '', '', ''] }
+  assert.equal(guessWord(crane), 'crane')
+  assert.equal(guessWord(incomplete), 'sl\0\0\0')
+})
+
 test('keyboard feedback keeps the strongest mark for each letter', () => {
   const guess = { word: 'allee', feedback: [2, 1, 0, 0, 2] }
-  assert.equal(describeFeedback(guess), 'A in place, L elsewhere, L absent, E absent, E in place')
+  assert.equal(describeFeedback(guess), 'A in place, L elsewhere, L unmatched, E unmatched, E in place')
   assert.deepEqual(keyboardColors([guess, { word: 'loans', feedback: [2, 0, 0, 0, 0] }]), {
     A: 2, E: 2, L: 2, N: 0, O: 0, S: 0,
   })
   assert.deepEqual(keyboardColors([]), {})
+})
+
+test('Wordoodle share text keeps the answer, grid and guesses in order', () => {
+  assert.equal(formatWordoodleShare('crane', [[2, 0, 2, 0, 0], [0, 0, 0, 0, 0]], ['clasp', 'mould'], 'https://example.com/wordoodle/'), [
+    'Wordoodle',
+    'Answer · CRANE',
+    '',
+    '🟩⬛🟩⬛⬛  CLASP',
+    '⬛⬛⬛⬛⬛  MOULD',
+    '',
+    'Made with Wordleverse',
+    'https://example.com/wordoodle/',
+  ].join('\n'))
+})
+
+test('Wordoodle share text ends at the solved row', () => {
+  const text = formatWordoodleShare('crane', [[2, 2, 2, 2, 2], [0, 0, 0, 0, 0]], ['crane'], 'https://example.com/wordoodle/')
+  assert.match(text, /Answer · CRANE\n\n🟩🟩🟩🟩🟩  CRANE/)
+  assert.doesNotMatch(text, /⬛|rows? matched/)
 })

@@ -10,6 +10,8 @@
 }
 
 .tool-home h1 {
+  max-inline-size: 100%;
+  overflow-wrap: break-word;
   text-align: center;
   font-size: clamp(2.75rem, 8vw, 5.25rem);
   letter-spacing: -0.055em;

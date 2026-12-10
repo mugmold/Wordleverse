@@ -13,6 +13,8 @@ type TileCanvasProps = {
 export function TileCanvas({ canvas, result, onPaint }: TileCanvasProps) {
   const [focusedTile, setFocusedTile] = useState(0)
   const grid = useRef<HTMLDivElement>(null)
+  const playedRows = result?.guesses.length ?? canvas.length
+  const solvedEarly = playedRows < canvas.length
 
   function moveFocus(event: KeyboardEvent<HTMLButtonElement>, row: number, column: number) {
     const destination = nextTileIndex(event.key, row, column)
@@ -27,24 +29,30 @@ export function TileCanvas({ canvas, result, onPaint }: TileCanvasProps) {
       <p className="sr-only" id="grid-help">
         Use arrow keys to move and Space or Enter to paint.
       </p>
+      <p className="canvas-note" id="canvas-note" role="status">
+        {solvedEarly && `Wordle ends on row ${playedRows}. Later rows are left out.`}
+      </p>
       <div
         className="tile-grid"
         ref={grid}
         role="grid"
         aria-labelledby="canvas-title"
-        aria-describedby="grid-help paint-hint"
+        aria-describedby={solvedEarly ? 'grid-help paint-hint canvas-note' : 'grid-help paint-hint'}
       >
         {canvas.map((row, rowIndex) => {
           const guess = result?.guesses[rowIndex]
           const unmatched = guess === null
+          const afterSolve = rowIndex >= playedRows
           const rowLabel = `Row ${rowIndex + 1}`
+          const rowStatus = afterSolve ? 'not played' : unmatched ? 'no match' : guess
           return (
             <div
               key={rowIndex}
               className="tile-row"
               role="row"
-              aria-label={unmatched ? `${rowLabel}, no match` : guess ? `${rowLabel}, ${guess}` : rowLabel}
+              aria-label={rowStatus ? `${rowLabel}, ${rowStatus}` : rowLabel}
               data-unmatched={unmatched}
+              data-after-solve={afterSolve || undefined}
             >
               {row.map((color, columnIndex) => {
                 const { label, tone } = TILE_STYLE[color]

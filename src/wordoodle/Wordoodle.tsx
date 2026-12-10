@@ -1,13 +1,13 @@
-import { useRef, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import type { FormEvent } from 'react'
 import { LoadingIndicator } from '../shared/LoadingIndicator'
 import { NoMatchNotification } from '../shared/NoMatchNotification'
 import { SiteHeader } from '../shared/SiteHeader'
-import { loadWords } from '../shared/dictionary'
 import { TILE_STYLE, WORD_PATTERN } from '../shared/wordle'
 import type { Tile } from '../shared/wordle'
 import { findGuesses } from '../shared/wordleWasm'
 import { AnswerSearch } from './AnswerSearch'
+import { ShareResult } from './ShareResult'
 import { TileCanvas } from './TileCanvas'
 import { EXAMPLE, PALETTE, blankCanvas, paintTile } from './canvas'
 
@@ -15,7 +15,7 @@ type Submission =
   | { state: 'searching' }
   | { state: 'invalid-answer'; message: string }
   | { state: 'failed' }
-  | { state: 'complete'; requestId: number; guesses: readonly (string | null)[] }
+  | { state: 'complete'; requestId: number; answer: string; guesses: readonly (string | null)[] }
 
 export function Wordoodle() {
   const [answer, setAnswer] = useState('')
@@ -24,13 +24,21 @@ export function Wordoodle() {
   const [submission, setSubmission] = useState<Submission>()
   const answerInput = useRef<HTMLInputElement>(null)
   const requestSequence = useRef(0)
-  const answerError = submission?.state === 'invalid-answer' ? submission.message : undefined
+  const answerIssue = submission?.state === 'invalid-answer' ? submission : undefined
   const result = submission?.state === 'complete' ? submission : undefined
+  const matchedGuesses = result?.guesses.every((guess) => guess !== null) ? result.guesses : undefined
   const unmatchedRows = result?.guesses.flatMap((guess, index) => guess === null ? [index + 1] : []) ?? []
   const unmatchedLabel = unmatchedRows.length
     ? `${unmatchedRows.length === 1 ? 'Row' : 'Rows'} ${unmatchedRows.join(', ')}`
     : ''
   const searching = submission?.state === 'searching'
+
+  useEffect(() => {
+    const input = answerInput.current
+    if (!answerIssue || !input) return
+    input.focus()
+    input.select()
+  }, [answerIssue])
 
   function paintCanvasTile(row: number, column: number) {
     const next = paintTile(canvas, row, column, paint)
@@ -53,7 +61,6 @@ export function Wordoodle() {
     const normalizedAnswer = answer.trim().toLowerCase()
     if (!WORD_PATTERN.test(normalizedAnswer)) {
       setSubmission({ state: 'invalid-answer', message: 'Enter a word with five letters (A–Z).' })
-      answerInput.current?.focus()
       return
     }
 
@@ -61,16 +68,17 @@ export function Wordoodle() {
     const requestId = ++requestSequence.current
     setSubmission(pending)
     try {
-      const words = await loadWords()
-      if (!words.includes(normalizedAnswer)) {
+      const guesses = await findGuesses(normalizedAnswer, canvas)
+      if (!guesses) {
         setSubmission((current) => current === pending
           ? { state: 'invalid-answer', message: 'That word isn’t in the Wordleverse dictionary.' }
           : current)
         return
       }
 
-      const guesses = await findGuesses(normalizedAnswer, canvas)
-      setSubmission((current) => current === pending ? { state: 'complete', requestId, guesses } : current)
+      setSubmission((current) => current === pending
+        ? { state: 'complete', requestId, answer: normalizedAnswer, guesses }
+        : current)
     } catch {
       setSubmission((current) => current === pending ? { state: 'failed' } : current)
     }
@@ -90,7 +98,7 @@ export function Wordoodle() {
           <div className="controls">
             <AnswerSearch
               value={answer}
-              error={answerError}
+              error={answerIssue?.message}
               inputRef={answerInput}
               onChange={(value) => {
                 if (value !== answer) {
@@ -151,10 +159,11 @@ export function Wordoodle() {
             {unmatchedLabel && (
               <><strong>NOT POSSIBLE</strong> · {unmatchedLabel}</>
             )}
-            {result && !unmatchedLabel && (
-              <span className="sr-only">Matching guesses are displayed in the grid.</span>
-            )}
+            {matchedGuesses && <span className="sr-only">Matching guesses are displayed in the grid.</span>}
           </p>
+          {result && matchedGuesses && (
+            <ShareResult key={result.requestId} answer={result.answer} canvas={canvas} guesses={matchedGuesses} />
+          )}
         </form>
       </main>
     </>

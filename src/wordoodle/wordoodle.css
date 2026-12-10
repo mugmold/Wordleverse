@@ -147,6 +147,18 @@
   font-size: 1rem;
 }
 
+.canvas-note:not(:empty) {
+  margin-block-end: 10px;
+  color: var(--muted);
+  font-size: 0.875rem;
+}
+
+.tile-row:not([data-after-solve]) + .tile-row[data-after-solve] {
+  margin-block-start: 4px;
+  padding-block-start: 10px;
+  border-block-start: 1px dashed var(--border);
+}
+
 .palette {
   display: flex;
   gap: 10px;
@@ -192,9 +204,18 @@
 }
 
 .actions {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) auto;
+  display: flex;
+  flex-wrap: wrap;
   gap: 12px;
+}
+
+.actions .primary-button {
+  flex: 1 1 auto;
+}
+
+.actions button {
+  max-inline-size: 100%;
+  overflow-wrap: break-word;
 }
 
 .solve-status {
@@ -203,6 +224,77 @@
 
 .solve-status:empty {
   margin: 0;
+}
+
+.wordoodle-share {
+  display: grid;
+  gap: 12px;
+  min-inline-size: 0;
+  padding: 14px 16px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--surface);
+}
+
+.share-heading {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 12px;
+}
+
+.share-heading h2 {
+  font-size: 1rem;
+}
+
+.share-heading p, .share-status, .wordoodle-share summary {
+  color: var(--muted);
+  font-size: 0.875rem;
+}
+
+.share-copy {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.copy-icon {
+  position: relative;
+  inline-size: 10px;
+  block-size: 12px;
+  border: 1.5px solid currentColor;
+  border-radius: 2px;
+}
+
+.copy-icon::before {
+  position: absolute;
+  inset: -4px 2px 2px -4px;
+  border-block-start: 1.5px solid currentColor;
+  border-inline-start: 1.5px solid currentColor;
+  border-start-start-radius: 2px;
+  content: "";
+}
+
+.wordoodle-share summary {
+  min-block-size: 24px;
+  cursor: pointer;
+}
+
+.wordoodle-share textarea {
+  inline-size: 100%;
+  margin-block-start: 6px;
+  padding: 10px;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  color: var(--paper);
+  background: var(--page);
+  font: 0.875rem/1.45 ui-monospace, monospace;
+  resize: vertical;
+}
+
+.share-status:empty {
+  position: absolute;
 }
 
 @media (hover: hover) {
@@ -247,7 +339,7 @@
     padding: 20px;
   }
 
-  .actions, .solve-status {
+  .actions, .solve-status, .wordoodle-share {
     grid-column: 2;
   }
 }

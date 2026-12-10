@@ -1,0 +1,103 @@
+name: Wordleverse
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+    inputs:
+      publish_pages:
+        description: Publish this build to GitHub Pages
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      pages: read
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v6
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci
+      - run: npm run lint
+      - run: npm run test:cpp
+      - name: Rebuild WebAssembly
+        env:
+          EMSDK_VERSION: '7.0.4'
+        run: |
+          sdk="$RUNNER_TEMP/emsdk"
+          git clone --depth 1 --branch "$EMSDK_VERSION" https://github.com/emscripten-core/emsdk.git "$sdk"
+          "$sdk/emsdk" install "$EMSDK_VERSION"
+          "$sdk/emsdk" activate "$EMSDK_VERSION"
+          source "$sdk/emsdk_env.sh"
+          npm run build:solver
+      - name: Check bundled WebAssembly
+        run: |
+          if ! git show HEAD:src/shared/solver.wasm | cmp -s - src/shared/solver.wasm; then
+            echo 'Rebuild src/shared/solver.wasm with Emscripten 7.0.4 and commit it with the C++ changes.'
+            exit 1
+          fi
+      - run: npm test
+
+      - name: Configure GitHub Pages
+        id: pages
+        if: github.event_name == 'workflow_dispatch' && inputs.publish_pages && github.ref == 'refs/heads/main'
+        uses: actions/configure-pages@v5
+
+      - name: Install browser for smoke tests
+        run: npx playwright install --with-deps --only-shell chromium
+
+      - name: Build and test site
+        run: |
+          export WORDLEVERSE_BASE_PATH="${PAGES_BASE%/}/"
+          npm run build
+          npm run test:browser
+        env:
+          PAGES_BASE: ${{ steps.pages.outputs.base_path }}
+
+      - name: Upload failing browser traces
+        if: failure()
+        uses: actions/upload-artifact@v6
+        with:
+          name: browser-test-results
+          path: test-results/
+          if-no-files-found: ignore
+
+      - name: Upload static build
+        if: github.event_name != 'pull_request'
+        uses: actions/upload-artifact@v6
+        with:
+          name: wordleverse-site
+          path: dist/
+          if-no-files-found: error
+
+      - name: Package GitHub Pages build
+        if: steps.pages.outcome == 'success'
+        uses: actions/upload-pages-artifact@v4
+        with:
+          path: dist/
+
+  deploy:
+    if: github.event_name == 'workflow_dispatch' && inputs.publish_pages && github.ref == 'refs/heads/main'
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
+    concurrency: github-pages
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Publish site
+        id: deployment
+        uses: actions/deploy-pages@v4

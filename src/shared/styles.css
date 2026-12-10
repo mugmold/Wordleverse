@@ -142,6 +142,7 @@ main {
 .tool-title {
   font-size: clamp(1.875rem, 4.5vw, 2.75rem);
   line-height: 1.13;
+  overflow-wrap: break-word;
 }
 
 .tile-grid, .tile-row {

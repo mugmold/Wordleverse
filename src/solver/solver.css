@@ -134,6 +134,47 @@
   font-variant-numeric: tabular-nums;
 }
 
+.next-guess {
+  min-inline-size: 0;
+  margin-block: 12px;
+  padding: 12px;
+  border: 1px solid #51685a;
+  border-radius: 8px;
+  background: var(--raised);
+}
+
+.next-guess h3 {
+  margin: 0 0 6px;
+  font-size: 0.9375rem;
+}
+
+.next-guess-result {
+  display: grid;
+  gap: 6px;
+  justify-items: start;
+  color: var(--muted);
+  font-size: 0.875rem;
+  line-height: 1.4;
+}
+
+.next-guess-tiles {
+  display: flex;
+  gap: 4px;
+  color: var(--action);
+}
+
+.next-guess-tiles > span {
+  display: grid;
+  place-items: center;
+  inline-size: 30px;
+  aspect-ratio: 1;
+  border: 1px solid var(--border);
+  border-radius: 4px;
+  background: var(--page);
+  font-size: 1rem;
+  font-weight: 700;
+}
+
 .solver-word-list {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(min(75px, 100%), 1fr));
@@ -159,6 +200,11 @@
   text-align: center;
 }
 
-.solver-letter[aria-invalid="true"] {
+.solver-feedback .tile[aria-invalid="true"] {
   border-color: var(--error);
+}
+
+.solver-attempt[data-blocking="true"] .solver-feedback {
+  outline: 1px dashed var(--error);
+  outline-offset: 2px;
 }

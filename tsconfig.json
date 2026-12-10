@@ -16,5 +16,5 @@
     "incremental": true,
     "tsBuildInfoFile": "./node_modules/.cache/wordleverse.tsbuildinfo"
   },
-  "include": ["src", "vite.config.ts"]
+  "include": ["src", "vite.config.ts", "playwright.config.ts", "tests/browser"]
 }
